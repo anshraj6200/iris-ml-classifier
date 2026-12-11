@@ -1,0 +1,7 @@
+# Only needed to run the notebook. The website itself needs nothing installed.
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+jupyter

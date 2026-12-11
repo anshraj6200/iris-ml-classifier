@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iris Flower Classifier · Machine Learning Demo</title>
+  <meta name="description" content="Move the sliders, describe a flower, and watch four machine-learning models guess its species in real time." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    // Apply the saved / OS theme before the page paints (avoids a flash).
+    (function () {
+      var t = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="model.js" defer></script>
+  <script src="ml.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#" class="brand">🌸 Iris Classifier</a>
+    <nav>
+      <a href="#predict">Predict</a>
+      <a href="#explore">Explore</a>
+      <a href="#models">Models</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <button id="themeToggle" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Machine Learning · Classification</p>
+        <h1>Which iris is it?</h1>
+        <p class="lead">
+          There are three kinds of iris flower — <b class="sp sp-setosa">Setosa</b>,
+          <b class="sp sp-versicolor">Versicolor</b> and <b class="sp sp-virginica">Virginica</b>.
+          They look alike, but their <em>petals</em> and <em>sepals</em> have different sizes.
+          A computer learned those differences from <span data-stat="rows">150</span> real flowers.
+          Describe a flower below and see what it thinks.
+        </p>
+        <a class="btn" href="#predict">Try it →</a>
+      </div>
+      <figure class="anatomy">
+        <svg viewBox="0 0 200 200" aria-label="Diagram of an iris: petals point up, sepals hang down">
+          <g transform="translate(100 105)">
+            <ellipse class="sepal-shape" rx="22" ry="60" transform="rotate(180) translate(0 -55)"/>
+            <ellipse class="sepal-shape" rx="22" ry="60" transform="rotate(60) translate(0 -55)"/>
+            <ellipse class="sepal-shape" rx="22" ry="60" transform="rotate(-60) translate(0 -55)"/>
+            <ellipse class="petal-shape" rx="12" ry="38" transform="rotate(0) translate(0 -34)"/>
+            <ellipse class="petal-shape" rx="12" ry="38" transform="rotate(120) translate(0 -34)"/>
+            <ellipse class="petal-shape" rx="12" ry="38" transform="rotate(240) translate(0 -34)"/>
+            <circle r="7" class="flower-center"/>
+          </g>
+        </svg>
+        <figcaption>
+          <span><i class="dot petal-dot"></i>Petal — the inner, upright parts</span>
+          <span><i class="dot sepal-dot"></i>Sepal — the outer, larger parts</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ============================ PREDICT ============================= -->
+    <section id="predict" class="card-section">
+      <h2><span class="step">1</span> Describe a flower</h2>
+      <p class="muted">Drag the sliders (all in centimetres). The prediction updates instantly.</p>
+
+      <div class="predict-grid">
+        <div class="panel">
+          <div class="presets">
+            <span class="muted small">Quick fill:</span>
+            <button class="chip" data-preset="Setosa">Typical Setosa</button>
+            <button class="chip" data-preset="Versicolor">Typical Versicolor</button>
+            <button class="chip" data-preset="Virginica">Typical Virginica</button>
+            <button class="chip" data-preset="random">🎲 Random real flower</button>
+          </div>
+
+          <div id="sliders"></div>
+
+          <label class="field">
+            <span>Model</span>
+            <select id="modelSelect"></select>
+          </label>
+          <p id="modelDesc" class="muted small"></p>
+        </div>
+
+        <div class="panel result" id="resultPanel" aria-live="polite">
+          <div class="result-head">
+            <svg id="flowerPreview" viewBox="0 0 200 200" aria-hidden="true"></svg>
+            <div>
+              <p class="muted small">The model thinks this is</p>
+              <p class="result-name" id="resultName">…</p>
+              <p class="muted small" id="resultConf"></p>
+            </div>
+          </div>
+
+          <h3>Confidence for each species</h3>
+          <div id="probBars" class="prob-bars"></div>
+
+          <details id="explainBox" open>
+            <summary>Why? (Decision Tree reasoning)</summary>
+            <ol id="explainSteps"></ol>
+          </details>
+
+          <h3>Most similar flowers in the dataset</h3>
+          <table class="mini-table" id="nearestTable">
+            <thead><tr><th>Species</th><th>Sepal L × W</th><th>Petal L × W</th><th>Distance</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="errorMsg" class="error" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ EXPLORE ============================= -->
+    <section id="explore" class="card-section">
+      <h2><span class="step">2</span> Explore the data</h2>
+      <p class="muted">Each dot is one of the 150 real flowers. Your flower is the big ★ star. Change the axes to see which measurements separate the species best.</p>
+
+      <div class="panel">
+        <div class="controls-row">
+          <label class="field inline"><span>X axis</span><select id="xAxis"></select></label>
+          <label class="field inline"><span>Y axis</span><select id="yAxis"></select></label>
+          <div class="legend" id="scatterLegend"></div>
+        </div>
+        <div class="chart-wrap tall"><canvas id="scatter" aria-label="Scatter plot of iris measurements"></canvas></div>
+        <p class="tip">💡 Try <b>Petal length</b> vs <b>Petal width</b>: the three species form almost separate clusters. That is why every model scores above 90%.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Average measurements by species (cm)</h3>
+        <div class="table-scroll">
+          <table class="data-table" id="statsTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= MODELS ============================= -->
+    <section id="models" class="card-section">
+      <h2><span class="step">3</span> Compare the models</h2>
+      <p class="muted">
+        We trained on <span data-stat="train_size">120</span> flowers and kept
+        <span data-stat="test_size">30</span> hidden for testing.
+        <b>Test accuracy</b> = share of those hidden flowers guessed right.
+        <b>Cross-validation</b> repeats the test 5 times on different splits, so it is the more reliable number.
+      </p>
+
+      <div class="panel">
+        <div class="table-scroll">
+          <table class="data-table" id="modelTable">
+            <thead><tr><th>Model</th><th>How it works</th><th class="num">Test accuracy</th><th class="num">5-fold CV</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted small">Click a row to inspect that model below.</p>
+      </div>
+
+      <div class="models-grid">
+        <div class="panel">
+          <h3>Confusion matrix — <span id="cmModelName"></span></h3>
+          <p class="muted small">Rows are the true species, columns are what the model guessed. Numbers on the diagonal are correct guesses.</p>
+          <div id="confusion"></div>
+        </div>
+        <div class="panel">
+          <h3>Which measurements matter most?</h3>
+          <p class="muted small" id="importanceNote">How much each measurement helped the model decide.</p>
+          <div class="chart-wrap"><canvas id="importance" aria-label="Feature importance bar chart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================== HOW IT WORKS ========================== -->
+    <section id="how" class="card-section">
+      <h2><span class="step">4</span> How it works</h2>
+      <ol class="pipeline">
+        <li><b>📥 Collect data</b><span>150 flowers measured by botanist Edgar Anderson (1936) — 50 of each species, 4 measurements each.</span></li>
+        <li><b>✂️ Split</b><span>80% of the flowers are used to learn, 20% are hidden away to test honestly.</span></li>
+        <li><b>🧠 Train</b><span>Each algorithm looks for patterns that link measurements to species.</span></li>
+        <li><b>📏 Evaluate</b><span>Predict the hidden flowers and count how many were right.</span></li>
+        <li><b>🔮 Predict</b><span>Give the model a brand-new flower — that is what the sliders above do.</span></li>
+      </ol>
+
+      <div class="glossary">
+        <div><b>Feature</b><span>An input the model uses — here, the 4 measurements.</span></div>
+        <div><b>Label</b><span>The answer we want to predict — the species.</span></div>
+        <div><b>Classification</b><span>Predicting a category (not a number).</span></div>
+        <div><b>Overfitting</b><span>Memorising the training data instead of learning general rules. Testing on hidden data catches it.</span></div>
+        <div><b>Confidence</b><span>The model's probability for each species. High confidence is not a guarantee of being right.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Models trained in Python with scikit-learn, running in your browser · Chart.js — Iris dataset from the UCI Machine Learning Repository.
+  </footer>
+</body>
+</html>
