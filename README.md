@@ -52,7 +52,7 @@ jupyter notebook "Iris Flower Classification.ipynb"
 - **Setosa** is always classified correctly, because its petals are much smaller.
 - The few mistakes are between **Versicolor and Virginica**, whose sizes overlap.
 
-## Part 2: The website (showcase)
+## Part 2: The website (https://anshraj6200.github.io/iris-ml-classifier/)
 
 **To open it, double-click `docs/index.html`.** Nothing needs to be installed.
 
@@ -65,15 +65,6 @@ The page has four sections:
 The website contains no Python. The notebook's last section saves what the models learned
 (tree splits, weights, training points) into `docs/model.js`, and `docs/ml.js` uses those numbers
 to make predictions. The results are identical to scikit-learn's.
-
-## Put it online for free (GitHub Pages)
-
-1. Push this project to a GitHub repository.
-2. On GitHub, open the repo and go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**. Pick branch `main` and folder **`/docs`**, then click **Save**.
-4. After about a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
-
-If you retrain the models, re-run the notebook and push again. The website updates automatically.
 
 ## Tech used
 Python · pandas · scikit-learn · matplotlib · seaborn · Jupyter · HTML · CSS · JavaScript · Chart.js
